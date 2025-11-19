@@ -1,0 +1,43 @@
+version: '3.8'
+
+services:
+  # Serviço 1: Banco de Dados PostgreSQL
+  db:
+    image: postgres:16-alpine
+    restart: always
+    environment:
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+      POSTGRES_DB: ${DB_NAME:-api_sync}
+    volumes:
+      # Persiste os dados do banco de dados na sua máquina
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      # Opcional: expõe a porta do DB para sua máquina local
+      - "5432:5432"
+
+  # Serviço 2: Servidor NestJS (Backend)
+  api:
+    build:
+      context: . # Usa o Dockerfile no diretório atual
+      target: production # Usa a fase de produção do Dockerfile
+    restart: always
+    depends_on:
+      - db # Garante que o DB inicie antes da API
+    environment:
+      # Variáveis de ambiente que sua API usará para conectar ao DB
+      DATABASE_HOST: db # O nome do serviço 'db' é o hostname dentro da rede Docker
+      DATABASE_PORT: 5432
+      DATABASE_USER: ${DB_USER:-postgres}
+      DATABASE_PASSWORD: ${DB_PASSWORD:-postgres}
+      DATABASE_NAME: ${DB_NAME:-api_sync}
+    volumes:
+      # Montagem do volume para desenvolvimento (Hot-Reload)
+      # Isso permite que alterações no código local sejam refletidas no container
+      - .:/app
+      - /app/node_modules # Impede que a pasta node_modules local sobrescreva a do container
+    ports:
+      - "3000:3000"
+
+volumes:
+  postgres_data:
